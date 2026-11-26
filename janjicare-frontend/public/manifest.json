@@ -1,17 +1,16 @@
 {
-  "name": "JanjiCare Appointments",
+  "name": "JanjiCare",
   "short_name": "JanjiCare",
-  "description": "Secure Telehealth & Web Appointment System",
+  "description": "Janji temu, antrean, dan pesan untuk klinik",
+  "lang": "id",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#14b8a6",
-  "orientation": "portrait",
+  "background_color": "#FAF6F1",
+  "theme_color": "#4A3F4B",
   "icons": [
-    {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
-    }
+    { "src": "/favicon.ico", "sizes": "16x16 32x32 48x48 64x64", "type": "image/x-icon" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

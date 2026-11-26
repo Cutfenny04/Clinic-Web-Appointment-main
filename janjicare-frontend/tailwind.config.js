@@ -88,11 +88,21 @@ export default {
       },
       animation: {
         "fade-in-up": "fade-in-up 0.4s ease-out forwards",
+        float: "float 3.2s ease-in-out infinite",
+        "slow-zoom": "slow-zoom 18s ease-out forwards",
       },
       keyframes: {
         "fade-in-up": {
           "0%": { opacity: "0", transform: "translateY(6px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-5px)" },
+        },
+        "slow-zoom": {
+          "0%": { transform: "scale(1.08)" },
+          "100%": { transform: "scale(1)" },
         },
       },
     },

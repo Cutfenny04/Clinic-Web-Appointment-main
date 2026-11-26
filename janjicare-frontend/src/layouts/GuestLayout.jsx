@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Brand from "@/components/Brand";
 import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 
 /**
  * Tata letak halaman tamu (masuk, daftar, lupa kata sandi):
@@ -25,7 +26,7 @@ export default function GuestLayout({ children, title, description, image = "/im
           <button
             type="button"
             onClick={() => setIsDarkMode(!isDarkMode)}
-            className="p-2 rounded-full text-gray-500 hover:bg-white dark:text-slate-400 dark:hover:bg-slate-800"
+            className="p-2 rounded-full transition-transform active:scale-90 active:rotate-45 text-gray-500 hover:bg-white dark:text-slate-400 dark:hover:bg-slate-800"
             aria-label={isDarkMode ? "Gunakan mode terang" : "Gunakan mode gelap"}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24" aria-hidden="true">
@@ -37,11 +38,12 @@ export default function GuestLayout({ children, title, description, image = "/im
         </div>
 
         <div className="flex-1 flex items-center py-10">
-          <div className="w-full max-w-md mx-auto">
+          <motion.div className="w-full max-w-md mx-auto" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}>
             {title && <h1 className="text-4xl sm:text-5xl font-medium leading-tight text-ink dark:text-white">{title}</h1>}
             {description && <p className="mt-3 text-gray-600 dark:text-slate-400">{description}</p>}
             <div className="mt-10">{children}</div>
-          </div>
+          </motion.div>
         </div>
 
         <p className="py-6 text-xs text-gray-400">© {new Date().getFullYear()} JanjiCare</p>
@@ -50,12 +52,13 @@ export default function GuestLayout({ children, title, description, image = "/im
       {/* Kolom foto (hanya layar lebar) */}
       <div className="hidden lg:block p-4">
         <div className="relative h-full min-h-[calc(100vh-2rem)] overflow-hidden rounded-[2rem] bg-plum">
-          <img src={image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={image} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover animate-slow-zoom" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-12">
-            <p className="font-serif text-3xl xl:text-4xl leading-snug text-white max-w-md">
+            <motion.p className="font-serif text-3xl xl:text-4xl leading-snug text-white max-w-md"
+              initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}>
               Janji temu, check-in, dan antrean klinik dalam satu tempat.
-            </p>
+            </motion.p>
           </div>
         </div>
       </div>

@@ -2,28 +2,61 @@
  * Komponen UI bersama JanjiCare — memakai gaya visual yang sama dengan halaman lama
  * (rounded-2xl, border-gray-100, gradien teal→blue, mode gelap slate).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 import Modal from "@/components/Modal";
 import { formatStatus } from "@/utils/format";
 
 export const cx = (...c) => c.filter(Boolean).join(" ");
 
+/* ---------- Animasi bersama (dipakai semua role) ---------- */
+export const EASE = [0.22, 1, 0.36, 1];
+/** Kartu/blok muncul halus saat pertama terlihat di layar. */
+const enter = {
+  initial: { opacity: 0, y: 14 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.1 },
+  transition: { duration: 0.45, ease: EASE },
+};
+
+/** Angka yang menghitung naik saat pertama terlihat (mis. statistik dasbor). */
+export function CountUp({ value }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const reduce = useReducedMotion();
+  const target = typeof value === "number" && Number.isFinite(value) ? value : null;
+  const from = useRef(0);
+  const [shown, setShown] = useState(target === null || reduce ? value : 0);
+  useEffect(() => {
+    if (target === null || reduce) { setShown(value); return undefined; }
+    if (!inView) return undefined;
+    const c = animate(from.current, target, {
+      duration: 0.9, ease: EASE,
+      onUpdate: (v) => setShown(Math.round(v)),
+      onComplete: () => { from.current = target; setShown(value); },
+    });
+    return () => { c.stop(); from.current = target; };
+  }, [inView, target, reduce, value]);
+  return <span ref={ref}>{shown}</span>;
+}
+
 export function PageHeader({ title, description, actions }) {
   useEffect(() => { document.title = `${title} - JanjiCare`; }, [title]);
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6">
+    <motion.div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6"
+      initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: EASE }}>
       <div>
         <h1 className="text-3xl font-semibold text-gray-900 dark:text-white">{title}</h1>
         {description && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+    </motion.div>
   );
 }
 
 export function Card({ className, children, title, actions, padded = true }) {
   return (
-    <section className={cx("bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800", className)}>
+    <motion.section {...enter} className={cx("bg-white dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-800", className)}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 dark:border-slate-800">
           {title && <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>}
@@ -31,7 +64,7 @@ export function Card({ className, children, title, actions, padded = true }) {
         </div>
       )}
       <div className={padded ? "p-5" : ""}>{children}</div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -46,22 +79,23 @@ const TONES = {
 
 export function StatCard({ label, value, hint, tone = "blue", icon, loading }) {
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-lg p-5 border border-gray-200 dark:border-slate-800 flex items-center gap-4">
-      <div className={cx("w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0", TONES[tone])}>
+    <motion.div {...enter} whileHover={{ y: -3 }}
+      className="bg-white dark:bg-slate-900 rounded-lg p-5 border border-gray-200 dark:border-slate-800 flex items-center gap-4 transition-shadow hover:shadow-[0_14px_30px_-20px_rgba(74,63,75,0.45)]">
+      <motion.div whileHover={{ rotate: -8, scale: 1.08 }} className={cx("w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0", TONES[tone])}>
         {icon || (
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
         )}
-      </div>
+      </motion.div>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</p>
         {loading ? (
           <div className="mt-1 h-7 w-16 rounded bg-gray-100 dark:bg-slate-700 animate-pulse" />
         ) : (
-          <p className="font-serif text-2xl font-semibold text-gray-900 dark:text-white">{value ?? "–"}</p>
+          <p className="font-serif text-2xl font-semibold text-gray-900 dark:text-white">{value == null ? "–" : <CountUp value={value} />}</p>
         )}
         {hint && <p className="text-xs text-gray-400 dark:text-gray-500 truncate">{hint}</p>}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -83,9 +117,10 @@ const BADGE = {
 
 export function StatusBadge({ status, label }) {
   return (
-    <span className={cx("inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border whitespace-nowrap", BADGE[status] || BADGE.inactive)}>
+    <motion.span key={status} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }}
+      className={cx("inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold border whitespace-nowrap", BADGE[status] || BADGE.inactive)}>
       {label || formatStatus(status)}
-    </span>
+    </motion.span>
   );
 }
 
@@ -103,7 +138,7 @@ export function Button({ variant = "primary", size = "md", className, loading, d
     <button
       type="button"
       disabled={disabled || loading}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-mauve-400", sz, BTN[variant], className)}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-[color,background-color,border-color,transform,box-shadow] duration-150 active:scale-[0.96] enabled:hover:-translate-y-px disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-mauve-400", sz, BTN[variant], className)}
       {...props}
     >
       {loading && <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />}
@@ -125,8 +160,8 @@ export function LoadingState({ label = "Memuat data...", rows = 3 }) {
 
 export function EmptyState({ title = "Belum ada data", description, action }) {
   return (
-    <div className="text-center py-10 px-4">
-      <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-gray-50 dark:bg-slate-700/50 flex items-center justify-center text-gray-300 dark:text-slate-500">
+    <motion.div className="text-center py-10 px-4" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, ease: EASE }}>
+      <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-gray-50 dark:bg-slate-700/50 flex items-center justify-center text-gray-300 dark:text-slate-500 animate-float">
         <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
         </svg>
@@ -134,13 +169,13 @@ export function EmptyState({ title = "Belum ada data", description, action }) {
       <p className="font-bold text-gray-700 dark:text-slate-200">{title}</p>
       {description && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
-    </div>
+    </motion.div>
   );
 }
 
 export function ErrorState({ error, onRetry }) {
   return (
-    <div role="alert" className="text-center py-10 px-4">
+    <motion.div role="alert" className="text-center py-10 px-4" initial={{ x: 0 }} animate={{ x: [0, -6, 6, -4, 4, 0] }} transition={{ duration: 0.45 }}>
       <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-rose-50 dark:bg-rose-900/20 flex items-center justify-center text-rose-500">
         <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
@@ -149,7 +184,7 @@ export function ErrorState({ error, onRetry }) {
       <p className="font-bold text-gray-700 dark:text-slate-200">Data gagal dimuat</p>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{error?.message || "Terjadi kesalahan."}</p>
       {onRetry && <Button variant="secondary" className="mt-4" onClick={() => onRetry()}>Coba Lagi</Button>}
-    </div>
+    </motion.div>
   );
 }
 
@@ -243,15 +278,16 @@ export function DataTable({ columns, rows, rowKey = "id", onRowClick }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-          {rows.map((r) => (
-            <tr key={r[rowKey]} onClick={onRowClick ? () => onRowClick(r) : undefined}
-              className={cx("hover:bg-mauve-50 dark:hover:bg-slate-800/60", onRowClick && "cursor-pointer")}>
+          {rows.map((r, i) => (
+            <motion.tr key={r[rowKey]} onClick={onRowClick ? () => onRowClick(r) : undefined}
+              initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: Math.min(i, 12) * 0.035, ease: EASE }}
+              className={cx("transition-colors hover:bg-mauve-50 dark:hover:bg-slate-800/60", onRowClick && "cursor-pointer active:bg-mauve-100")}>
               {columns.map((c) => (
                 <td key={c.key} className={cx("px-5 py-3 align-middle text-gray-700 dark:text-slate-200", c.className)}>
                   {c.render ? c.render(r) : r[c.key] ?? "–"}
                 </td>
               ))}
-            </tr>
+            </motion.tr>
           ))}
         </tbody>
       </table>
@@ -260,13 +296,18 @@ export function DataTable({ columns, rows, rowKey = "id", onRowClick }) {
 }
 
 export function Tabs({ tabs, value, onChange }) {
+  const uid = useId();
   return (
     <div role="tablist" className="flex gap-6 border-b border-gray-200 dark:border-slate-800 overflow-x-auto">
       {tabs.map((t) => (
         <button key={t.value} role="tab" aria-selected={value === t.value} type="button" onClick={() => onChange(t.value)}
-          className={cx("-mb-px py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors",
-            value === t.value ? "border-plum text-ink dark:border-heather dark:text-white" : "border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-slate-200")}>
+          className={cx("relative -mb-px py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent transition-colors active:scale-[0.97]",
+            value === t.value ? "text-ink dark:text-white" : "text-gray-500 hover:text-gray-800 dark:hover:text-slate-200")}>
           {t.label}{t.count !== undefined && <span className="ml-1.5 text-xs font-normal text-gray-400">({t.count})</span>}
+          {value === t.value && (
+            <motion.span layoutId={`tab-${uid}`} className="absolute inset-x-0 -bottom-[2px] h-0.5 rounded-full bg-plum dark:bg-heather"
+              transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+          )}
         </button>
       ))}
     </div>

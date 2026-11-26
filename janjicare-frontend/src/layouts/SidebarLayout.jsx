@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import Toast from "@/components/Toast";
 import Modal from "@/components/Modal";
 import { useAuth } from "@/contexts/AuthContext";
@@ -208,23 +209,24 @@ export default function SidebarLayout({ header: _header, children }) {
                 key={item.name}
                 to={item.href}
                 title={isVisuallyCollapsed ? item.name : undefined}
-                className={`flex items-center rounded-md transition-colors group font-medium border relative ${
+                className={`flex items-center rounded-md transition-[color,background-color,transform] duration-150 active:scale-[0.97] group font-medium border relative ${
                   isActive
                     ? "bg-heather/60 dark:bg-mauve-800/60 text-ink dark:text-white border-transparent before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r before:bg-plum dark:before:bg-heather"
                     : "border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white"
                 } ${isVisuallyCollapsed ? "justify-center py-3 px-0" : "gap-3 px-4 py-3"}`}
               >
-                <svg className="w-5 h-5 flex-shrink-0 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-5 h-5 flex-shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:translate-x-0.5 group-hover:scale-110"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={item.icon} />
                 </svg>
                 <span className={`whitespace-nowrap transition-opacity duration-300 ${isVisuallyCollapsed ? "opacity-0 w-0 hidden" : "opacity-100"}`}>
                   {item.name}
                 </span>
                 {item.badge === "chat" && chatUnread > 0 && (
-                  <span className={`${isVisuallyCollapsed ? "absolute top-1.5 right-2" : "ml-auto"} min-w-[1.25rem] h-5 px-1.5 rounded-full bg-plum text-white dark:bg-heather dark:text-ink text-[11px] font-bold flex items-center justify-center`}
+                  <motion.span key={chatUnread} initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                    className={`${isVisuallyCollapsed ? "absolute top-1.5 right-2" : "ml-auto"} min-w-[1.25rem] h-5 px-1.5 rounded-full bg-plum text-white dark:bg-heather dark:text-ink text-[11px] font-bold flex items-center justify-center`}
                     aria-label={`${chatUnread} pesan belum dibaca`} data-testid="chat-unread-badge">
                     {chatUnread > 99 ? "99+" : chatUnread}
-                  </span>
+                  </motion.span>
                 )}
               </Link>
             );
@@ -340,7 +342,11 @@ export default function SidebarLayout({ header: _header, children }) {
 
         {/* Isi Halaman */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pt-16 sm:pt-20 z-10 w-full">
-          {children}
+          {/* Transisi halus setiap pindah halaman */}
+          <motion.div key={location.pathname} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+            {children}
+          </motion.div>
         </main>
       </div>
 
